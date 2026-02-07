@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cell Defender - Form 5 Biology</title>
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(#0f2027, #203a43, #2c5364);
+    color: white;
+    text-align: center;
+}
+
+.screen {
+    display: none;
+    padding-top: 100px;
+}
+
+.active {
+    display: block;
+}
+
+button {
+    padding: 15px 30px;
+    font-size: 18px;
+    border: none;
+    border-radius: 10px;
+    background: #4CAF50;
+    color: white;
+    cursor: pointer;
+}
+
+#gameArea {
+    width: 600px;
+    height: 400px;
+    margin: 20px auto;
+    background: #e0f7fa;
+    position: relative;
+    overflow: hidden;
+    border-radius: 15px;
+}
+
+#player {
+    width: 80px;
+    height: 20px;
+    background: #2e7d32;
+    position: absolute;
+    bottom: 10px;
+    left: 260px;
+    border-radius: 10px;
+}
+
+.item {
+    width: 40px;
+    height: 40px;
+    position: absolute;
+    border-radius: 50%;
+}
+
+.good {
+    background: #4caf50;
+}
+
+.bad {
+    background: #f44336;
+}
+
+#hud {
+    display: flex;
+    justify-content: space-around;
+    font-size: 18px;
+}
+</style>
+</head>
+<body>
+
+<!-- START SCREEN -->
+<div id="startScreen" class="screen active">
+    <h1>🧬 Cell Defender</h1>
+    <p>Catch beneficial substances and protect the cell!</p>
+    <p><b>Form 5 Biology – Cell Membrane</b></p>
+    <button onclick="startGame()">Start Game</button>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="gameScreen" class="screen">
+    <div id="hud">
+        <div>Points: <span id="points">0</span></div>
+        <div>⭐ Stars: <span id="stars">0</span></div>
+        <div>Level: <span id="level">1</span></div>
+        <div>⏱ Time: <span id="time">30</span></div>
+    </div>
+    <div id="gameArea">
+        <div id="player"></div>
+    </div>
+</div>
+
+<!-- END SCREEN -->
+<div id="endScreen" class="screen">
+    <h1>Game Over 🧪</h1>
+    <p>Final Points: <span id="finalPoints"></span></p>
+    <p>Stars Earned: ⭐ <span id="finalStars"></span></p>
+    <p>Level Reached: <span id="finalLevel"></span></p>
+    <button onclick="location.reload()">Play Again</button>
+</div>
+
+<script>
+const gameArea = document.getElementById("gameArea");
+const player = document.getElementById("player");
+
+let points = 0;
+let stars = 0;
+let level = 1;
+let timeLeft = 30;
+let gameInterval, itemInterval, timerInterval;
+
+document.addEventListener("mousemove", e => {
+    let rect = gameArea.getBoundingClientRect();
+    let x = e.clientX - rect.left - player.offsetWidth / 2;
+    if (x > 0 && x < rect.width - player.offsetWidth) {
+        player.style.left = x + "px";
+    }
+});
+
+function startGame() {
+    switchScreen("gameScreen");
+    spawnItems();
+    startTimer();
+}
+
+function spawnItems() {
+    itemInterval = setInterval(() => {
+        let item = document.createElement("div");
+        let isGood = Math.random() > 0.4;
+        item.classList.add("item", isGood ? "good" : "bad");
+        item.style.left = Math.random() * 560 + "px";
+        item.style.top = "0px";
+        gameArea.appendChild(item);
+
+        let fall = setInterval(() => {
+            let top = parseInt(item.style.top);
+            item.style.top = top + (2 + level) + "px";
+
+            if (top > 360) {
+                if (collision(item)) {
+                    if (isGood) {
+                        points += 10;
+                        stars++;
+                    } else {
+                        points -= 5;
+                    }
+                    updateHUD();
+                }
+                clearInterval(fall);
+                item.remove();
+            }
+        }, 20);
+    }, 800 - level * 50);
+}
+
+function collision(item) {
+    let pRect = player.getBoundingClientRect();
+    let iRect = item.getBoundingClientRect();
+    return !(
+        pRect.top > iRect.bottom ||
+        pRect.bottom < iRect.top ||
+        pRect.left > iRect.right ||
+        pRect.right < iRect.left
+    );
+}
+
+function startTimer() {
+    timerInterval = setInterval(() => {
+        timeLeft--;
+        document.getElementById("time").innerText = timeLeft;
+
+        if (timeLeft % 10 === 0) {
+            level++;
+            document.getElementById("level").innerText = level;
+        }
+
+        if (timeLeft <= 0) endGame();
+    }, 1000);
+}
+
+function updateHUD() {
+    document.getElementById("points").innerText = points;
+    document.getElementById("stars").innerText = stars;
+}
+
+function endGame() {
+    clearInterval(itemInterval);
+    clearInterval(timerInterval);
+    document.getElementById("finalPoints").innerText = points;
+    document.getElementById("finalStars").innerText = stars;
+    document.getElementById("finalLevel").innerText = level;
+    switchScreen("endScreen");
+}
+
+function switchScreen(screenId) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    document.getElementById(screenId).classList.add("active");
+}
+</script>
+
+</body>
+</html>
